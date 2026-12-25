@@ -1,0 +1,8 @@
+node_modules/
+.env
+.output/
+dist/
+.nitro/
+.tanstack/
+contracts/target/
+test_snapshots/
