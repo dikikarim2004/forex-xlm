@@ -287,7 +287,7 @@ function TradingTerminal() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `stellarfx-demo-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `piporbit-demo-report-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -361,7 +361,10 @@ function TradingTerminal() {
           <button className="mobile-menu-button" type="button" aria-label="Buka navigasi" onClick={() => setMobileSection("watchlist")}>
             <Menu size={19} />
           </button>
-          <span className="brand-wordmark">Stellar<span>FX</span></span>
+          <img className="brand-icon" src="/piporbit-icon.jpeg" alt="" aria-hidden="true" />
+          <span className="brand-wordmark">
+            Pip<span>Orbit</span>
+          </span>
           <span className="terminal-edition">WEB TERMINAL</span>
         </div>
         <div className="topbar-center">

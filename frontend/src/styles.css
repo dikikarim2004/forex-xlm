@@ -221,6 +221,7 @@
 
 .topbar { height: 54px; flex: 0 0 54px; display: flex; align-items: center; gap: 20px; padding: 0 18px; border-bottom: 1px solid var(--terminal-line); background: var(--terminal-surface); }
 .brand-area { display: flex; min-width: 220px; align-items: center; gap: 10px; }
+.brand-icon { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 6px; object-fit: cover; }
 .brand-wordmark { color: var(--terminal-ink); font-size: 18px; font-weight: 780; letter-spacing: -0.8px; white-space: nowrap; }
 .brand-wordmark span { color: var(--terminal-accent-strong); }
 .terminal-edition { padding-left: 9px; border-left: 1px solid var(--terminal-line); color: var(--terminal-muted); font-size: 9px; font-weight: 750; letter-spacing: 1px; white-space: nowrap; }
