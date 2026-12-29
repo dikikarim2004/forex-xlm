@@ -54,10 +54,10 @@ export type MockClosedTrade = {
 
 export function createMockExecution(input: MockExecutionInput): MockExecution {
   if (!Number.isFinite(input.volume) || input.volume <= 0) {
-    throw new Error("Volume harus lebih besar dari 0 lot.");
+    throw new Error("Volume must be greater than 0 lots.");
   }
   if (!Number.isFinite(input.price) || input.price <= 0) {
-    throw new Error("Harga order harus berupa angka yang valid.");
+    throw new Error("Order price must be a valid number.");
   }
 
   const base = {
@@ -97,7 +97,7 @@ export function closeMockPosition(
   closedAt: string,
 ) {
   if (!Number.isFinite(closePrice) || closePrice <= 0) {
-    throw new Error("Harga penutupan harus berupa angka yang valid.");
+    throw new Error("Closing price must be a valid number.");
   }
 
   return {

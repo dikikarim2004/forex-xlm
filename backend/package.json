@@ -1,3 +1,6 @@
 { "name": "piporbit-backend", "private": true, "type": "module",
-  "scripts": { "start": "node --env-file=.env server.mjs" },
-  "dependencies": { "@stellar/stellar-sdk": "17.5.0" } }
+  "scripts": { "start": "node --env-file=.env server.mjs", "test": "node --test" },
+  "dependencies": {
+    "@reflector/contract-client": "2.2.0",
+    "@stellar/stellar-sdk": "17.5.0"
+  } }

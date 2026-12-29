@@ -35,7 +35,7 @@ describe("demo trading execution", () => {
   });
 
   it("rejects zero or negative trade volume", () => {
-    expect(() => createMockExecution({ ...baseInput, orderType: "Market", volume: 0 })).toThrow("Volume harus lebih besar dari 0 lot.");
+    expect(() => createMockExecution({ ...baseInput, orderType: "Market", volume: 0 })).toThrow("Volume must be greater than 0 lots.");
   });
 
   it("realizes simulated profit in balance and records the closing price", () => {
@@ -54,6 +54,6 @@ describe("demo trading execution", () => {
     const position = createMockExecution({ ...baseInput, orderType: "Market" });
     if (position.kind !== "position") throw new Error("Expected a market position.");
 
-    expect(() => closeMockPosition(position, 10_000, 0, "10:45:00")).toThrow("Harga penutupan harus berupa angka yang valid.");
+    expect(() => closeMockPosition(position, 10_000, 0, "10:45:00")).toThrow("Closing price must be a valid number.");
   });
 });

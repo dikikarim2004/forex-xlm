@@ -315,6 +315,18 @@
 .depth-heading { display: flex; align-items: center; justify-content: space-between; color: var(--terminal-muted); font-size: 8px; font-weight: 760; letter-spacing: 0.65px; }
 .micro-icon { width: 22px; height: 22px; }
 .depth-open { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 7px 0 0; border: 0; background: transparent; color: var(--terminal-muted); font-size: 9px; cursor: pointer; }
+.liquidity-chart { display: flex; flex-direction: column; gap: 7px; padding: 8px 0 2px; }
+.liquidity-row { display: flex; flex-direction: column; gap: 3px; }
+.liquidity-label { display: flex; justify-content: space-between; gap: 6px; color: var(--terminal-muted); font-size: 8px; }
+.liquidity-label strong { color: var(--terminal-ink); font-size: 8px; font-weight: 650; white-space: nowrap; }
+.liquidity-track { display: flex; height: 6px; overflow: hidden; border-radius: 4px; background: var(--terminal-subtle); }
+.liquidity-fill { display: block; height: 100%; min-width: 0; }
+.liquidity-fill.lp { background: var(--terminal-blue); }
+.liquidity-fill.buy { background: var(--terminal-positive); }
+.liquidity-fill.sell { background: var(--terminal-negative); }
+.liquidity-fill:first-child { border-radius: 4px 0 0 4px; }
+.liquidity-fill:last-child { border-radius: 0 4px 4px 0; }
+.liquidity-chart > small { color: var(--terminal-muted); font-size: 7px; line-height: 1.4; }
 .depth-book { display: flex; flex-direction: column; gap: 3px; padding-top: 5px; }
 .depth-row { position: relative; display: flex; justify-content: space-between; overflow: hidden; padding: 2px 4px; border-radius: 3px; font-size: 8px; }
 .depth-row i { position: absolute; z-index: 0; top: 0; right: 0; bottom: 0; opacity: 0.15; }
@@ -450,10 +462,19 @@
 .select-wrap > svg { position: absolute; top: 10px; right: 10px; color: var(--terminal-muted); pointer-events: none; }
 .form-two-column { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .form-field { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.leverage-field { justify-content: center; gap: 2px; }
+.leverage-field-label { display: flex; align-items: baseline; gap: 5px; color: var(--terminal-ink); font-size: 9px; font-weight: 650; }
+.leverage-field-label strong { margin-left: auto; color: var(--terminal-accent-strong); font-size: 10px; }
+.leverage-field-label small { color: var(--terminal-muted); font-size: 8px; font-weight: 450; }
+.leverage-slider { min-height: 22px; cursor: pointer; }
+.leverage-slider [role="slider"] { cursor: grab; }
+.leverage-slider [role="slider"]:active { cursor: grabbing; }
+.leverage-range-labels { display: flex; justify-content: space-between; padding: 0 2px; color: var(--terminal-muted); font-size: 7px; }
 .form-field > span:first-child { display: flex; align-items: baseline; gap: 5px; color: var(--terminal-ink); font-size: 9px; font-weight: 650; }
 .form-field > span:first-child small { color: var(--terminal-muted); font-size: 8px; font-weight: 450; }
 .form-field input, .comment-input { width: 100%; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--terminal-line); border-radius: 5px; background: var(--terminal-surface); color: var(--terminal-ink); font-size: 10px; }
 .form-field input:disabled { background: var(--terminal-subtle); color: var(--terminal-muted); }
+.price-field { margin-top: 1px; }
 .number-input-wrap { position: relative; display: block; }
 .number-input-wrap input { padding-right: 29px; }
 .stepper { position: absolute; top: 3px; right: 3px; display: flex; flex-direction: column; }
@@ -471,10 +492,12 @@
 .submit-sell { background: var(--terminal-negative); color: oklch(1 0 0) !important; }
 .submit-buy { background: var(--terminal-positive); color: oklch(1 0 0) !important; }
 .submit-sell:hover, .submit-buy:hover { filter: brightness(0.96); transform: translateY(-1px); }
+.submit-sell:disabled, .submit-buy:disabled, .submit-pending:disabled, .connect-demo-button:disabled { cursor: not-allowed; filter: grayscale(0.7); opacity: 0.6; }
 .submit-sell span, .submit-buy span { font-size: 8px; font-weight: 780; letter-spacing: 0.75px; }
 .submit-sell strong, .submit-buy strong { font-size: 11px; font-weight: 710; }
 .submit-pending { display: flex; width: 100%; min-height: 42px; align-items: center; justify-content: space-between; padding: 0 12px; border: 0; border-radius: 5px; background: var(--terminal-blue); color: oklch(1 0 0) !important; font-size: 10px; font-weight: 700; cursor: pointer; }
 .submit-pending:hover { filter: brightness(0.95); }
+.feed-warning { border-color: color-mix(in oklab, var(--terminal-orange) 35%, transparent); background: color-mix(in oklab, var(--terminal-orange) 12%, transparent); color: var(--terminal-ink); }
 .margin-estimate { display: flex; justify-content: space-between; margin: 0 13px; padding: 8px 0; border-top: 1px solid var(--terminal-line); color: var(--terminal-muted); font-size: 8px; }
 .margin-estimate strong { color: var(--terminal-ink); font-size: 9px; }
 .order-disclaimer { display: flex; align-items: center; gap: 6px; margin: auto 13px 12px; padding: 8px; border: 1px solid var(--terminal-line); border-radius: 5px; color: var(--terminal-muted); font-size: 8px; line-height: 1.45; }
@@ -483,6 +506,44 @@
 .mobile-bottom-nav { display: none; }
 .modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 20px; background: oklch(0.15 0.02 257 / 45%); backdrop-filter: blur(3px); }
 .account-dialog { width: min(100%, 410px); padding: 20px; border: 1px solid var(--terminal-line); border-radius: 10px; background: var(--terminal-surface); box-shadow: var(--terminal-shadow); }
+.account-dialog.wallet-dialog { width: min(100%, 520px); max-height: min(90dvh, 780px); overflow: auto; }
+.wallet-connect-panel { display: flex; flex-direction: column; align-items: center; margin-top: 20px; text-align: center; }
+.wallet-connect-icon, .wallet-connected-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: var(--terminal-positive-bg); color: var(--terminal-accent-strong); }
+.wallet-connect-panel h3 { margin: 12px 0 4px; color: var(--terminal-ink); font-size: 15px; }
+.wallet-connect-panel p { max-width: 400px; margin: 0 0 14px; color: var(--terminal-muted); font-size: 10px; line-height: 1.6; }
+.wallet-connect-panel .connect-demo-button { width: 100%; }
+.wallet-connected { display: flex; align-items: center; gap: 9px; margin: 16px 0 12px; padding: 9px; border: 1px solid var(--terminal-line); border-radius: 6px; background: var(--terminal-subtle); }
+.wallet-connected-icon { width: 28px; height: 28px; flex: 0 0 auto; }
+.wallet-connected > span:nth-child(2) { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.wallet-connected strong { overflow: hidden; color: var(--terminal-ink); font-size: 10px; text-overflow: ellipsis; }
+.wallet-connected small { color: var(--terminal-muted); font-size: 8px; }
+.wallet-connected > button, .wallet-max-button { border: 0; background: transparent; color: var(--terminal-accent-strong); font-size: 9px; font-weight: 700; cursor: pointer; }
+.wallet-role-tabs, .wallet-operation-tabs { display: flex; gap: 6px; }
+.wallet-role-tabs { padding: 4px; border-radius: 6px; background: var(--terminal-subtle); }
+.wallet-role-tabs button, .wallet-operation-tabs button { flex: 1; min-height: 34px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--terminal-muted); font-size: 9px; font-weight: 650; cursor: pointer; }
+.wallet-role-tabs button.is-selected, .wallet-operation-tabs button.is-selected { border-color: var(--terminal-line); background: var(--terminal-surface); color: var(--terminal-ink); box-shadow: 0 1px 3px oklch(0.2 0.02 257 / 8%); }
+.wallet-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 10px 0; }
+.wallet-metrics > div { display: flex; min-width: 0; flex-direction: column; gap: 4px; padding: 9px; border: 1px solid var(--terminal-line); border-radius: 5px; background: var(--terminal-subtle); }
+.wallet-metrics > div span { color: var(--terminal-muted); font-size: 8px; }
+.wallet-metrics > div strong { overflow: hidden; color: var(--terminal-ink); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.wallet-metrics .wallet-metric-wide { grid-column: 1 / -1; }
+.wallet-operation-tabs { margin: 12px 0 8px; border-bottom: 1px solid var(--terminal-line); }
+.wallet-operation-tabs button { min-height: 32px; border-radius: 4px 4px 0 0; }
+.wallet-action-panel { display: flex; flex-direction: column; gap: 8px; }
+.wallet-action-panel .form-field { display: flex; flex-direction: column; gap: 5px; color: var(--terminal-ink); font-size: 9px; font-weight: 650; }
+.wallet-action-panel .form-field > span { display: flex; justify-content: space-between; gap: 8px; }
+.wallet-action-panel .form-field small { color: var(--terminal-muted); font-size: 8px; font-weight: 500; }
+.wallet-action-panel .form-field input { width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--terminal-line); border-radius: 5px; background: var(--terminal-surface); color: var(--terminal-ink); font-size: 11px; }
+.wallet-max-button { align-self: flex-end; padding: 0; }
+.wallet-note, .wallet-estimate, .wallet-signing-note, .wallet-error, .wallet-loading { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--terminal-muted); font-size: 8px; line-height: 1.5; }
+.wallet-note svg { flex: 0 0 auto; }
+.wallet-estimate { color: var(--terminal-ink); font-weight: 650; }
+.wallet-error { color: var(--terminal-negative); }
+.wallet-loading { color: var(--terminal-accent-strong); }
+.wallet-submit { width: 100%; min-height: 40px; }
+.wallet-signing-note { justify-content: center; text-align: center; }
+.chart-feed-placeholder { display: grid; width: 100%; height: 100%; min-height: 260px; place-items: center; padding: 24px; color: var(--terminal-muted); font-size: 10px; line-height: 1.6; text-align: center; }
+.depth-unavailable { padding: 10px 8px; color: var(--terminal-muted); font-size: 8px; line-height: 1.5; }
 .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .dialog-heading h2 { margin: 3px 0 0; color: var(--terminal-ink); font-size: 18px; letter-spacing: -0.4px; }
 .dialog-simulation-banner { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0; padding: 10px; border: 1px solid color-mix(in oklab, var(--terminal-accent) 24%, transparent); border-radius: 6px; background: var(--terminal-positive-bg); color: var(--terminal-accent-strong); font-size: 10px; }
@@ -512,7 +573,9 @@
 .watchlist-actions button:last-child { border-color: var(--terminal-accent-strong); background: var(--terminal-accent-strong); color: oklch(1 0 0); }
 .pending-actions { display: inline-flex; gap: 3px; }
 .activate-order-button { color: var(--terminal-positive) !important; }
-.toast-message { position: fixed; z-index: 90; right: 18px; bottom: 18px; display: flex; max-width: min(440px, calc(100vw - 32px)); align-items: flex-start; gap: 9px; padding: 12px 12px 12px 14px; border: 1px solid var(--terminal-line); border-radius: 7px; background: var(--terminal-surface); box-shadow: var(--terminal-shadow); color: var(--terminal-ink); font-size: 10px; }
+.toast-message { position: fixed; z-index: 110; right: 18px; bottom: 18px; display: flex; max-width: min(440px, calc(100vw - 32px)); align-items: flex-start; gap: 9px; padding: 12px 12px 12px 14px; border: 1px solid var(--terminal-line); border-radius: 7px; background: var(--terminal-surface); box-shadow: var(--terminal-shadow); color: var(--terminal-ink); font-size: 10px; }
+.toast-message.is-error { border-color: color-mix(in oklab, var(--terminal-negative) 50%, var(--terminal-line)); }
+.toast-message.is-error > svg { color: var(--terminal-negative); }
 .toast-message > svg { flex: 0 0 auto; color: var(--terminal-accent); }
 .toast-message span { flex: 1; }
 .toast-message button { display: grid; width: 20px; height: 20px; flex: 0 0 20px; place-items: center; border: 0; border-radius: 4px; background: transparent; color: var(--terminal-muted); cursor: pointer; }
