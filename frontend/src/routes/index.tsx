@@ -152,6 +152,7 @@ function TradingTerminal() {
   const [accountDialogOpen, setAccountDialogOpen] = useState(false);
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
   const [watchlistDialogOpen, setWatchlistDialogOpen] = useState(false);
+  const [aboutDialogOpen, setAboutDialogOpen] = useState(false);
   const [watchlistSymbols, setWatchlistSymbols] = useState<string[]>(defaultTerminalPreferences.watchlistSymbols);
   const [address, setAddress] = useState("");
   const [orderType, setOrderType] = useState<"Market" | PendingOrderType>(defaultTerminalPreferences.orderType);
@@ -550,6 +551,10 @@ function TradingTerminal() {
 
   function handleMenuAction(action: string) {
     setActiveMenu(null);
+    if (action === "About PipOrbit") {
+      setAboutDialogOpen(true);
+      return;
+    }
     if (action === "New Order") {
       setMobileSection("trade");
       return;
@@ -854,6 +859,7 @@ function TradingTerminal() {
       )}
       {settingsDialogOpen && <SettingsDialog darkMode={darkMode} onDarkModeChange={setDarkMode} showGrid={showGrid} onGridChange={setShowGrid} showVolume={showVolume} onVolumeChange={setShowVolume} showMovingAverage={showMovingAverage} onMovingAverageChange={setShowMovingAverage} showRsi={showRsi} onRsiChange={setShowRsi} onClose={() => setSettingsDialogOpen(false)} />}
       {watchlistDialogOpen && <WatchlistDialog symbols={watchlistSymbols} onChange={setWatchlistSymbols} onClose={() => setWatchlistDialogOpen(false)} />}
+      {aboutDialogOpen && <AboutDialog onClose={() => setAboutDialogOpen(false)} />}
       {notice && (
         <div
           className={`toast-message${noticeIsError ? " is-error" : ""}`}
@@ -872,6 +878,75 @@ function TradingTerminal() {
 
 function ToolbarButton({ icon: Icon, label, active = false, onClick }: { icon: LucideIcon; label: string; active?: boolean; onClick: () => void }) {
   return <button className={`toolbar-icon ${active ? "is-active" : ""}`} type="button" aria-label={label} title={label} onClick={onClick}><Icon size={15} strokeWidth={1.8} /></button>;
+}
+
+function AboutDialog({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="modal-backdrop about-modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        className="about-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="about-dialog-title"
+      >
+        <div className="dialog-heading about-dialog-heading">
+          <div>
+            <span className="eyebrow">PIPORBIT</span>
+            <h2 id="about-dialog-title">About PipOrbit</h2>
+          </div>
+          <button type="button" className="icon-button" aria-label="Close About PipOrbit" onClick={onClose}>
+            <X size={17} />
+          </button>
+        </div>
+        <div className="about-dialog-content">
+          <p className="about-dialog-lead">
+            Forex perpetuals onchain across a multichain roadmap, beginning with XLM on Stellar.
+          </p>
+          <h3>The platform</h3>
+          <p>
+            PipOrbit is a multichain forex perpetuals platform. Its first planned session uses XLM
+            on Stellar, followed by USDC sessions on Stellar, Solana, Near Protocol, and Base.
+          </p>
+          <p>
+            PipOrbit's first phase operates on testnet, with a later mainnet phase planned. Traders
+            can open long or short positions using XLM or USDC as margin and leverage, without a
+            broker acting as the counterparty. Positions trade against a liquidity pool funded by
+            liquidity providers (LPs).
+          </p>
+          <h3>Roadmap sessions</h3>
+          <ol>
+            <li><strong>First:</strong> XLM on Stellar</li>
+            <li><strong>Second:</strong> USDC on Stellar</li>
+            <li><strong>Third:</strong> USDC on Solana</li>
+            <li><strong>Fourth:</strong> USDC on Near Protocol</li>
+            <li><strong>Fifth:</strong> USDC on Base</li>
+          </ol>
+          <h3>Network phases</h3>
+          <p>The first phase is testnet. The second phase is planned for mainnet.</p>
+          <h3>Creator and community</h3>
+          <dl className="about-dialog-details">
+            <div><dt>Created by</dt><dd>Kareem, 2026</dd></div>
+            <div><dt>X</dt><dd><a href="https://x.com/piporbit_FX" target="_blank" rel="noreferrer">https://x.com/piporbit_FX</a></dd></div>
+            <div><dt>Telegram</dt><dd><a href="https://t.me/dqkrm2010" target="_blank" rel="noreferrer">https://t.me/dqkrm2010</a></dd></div>
+            <div><dt>Community</dt><dd><a href="https://t.me/+OO25X8_oLCphMzI1" target="_blank" rel="noreferrer">https://t.me/+OO25X8_oLCphMzI1</a></dd></div>
+          </dl>
+        </div>
+      </section>
+    </div>
+  );
 }
 
 function MobileNavButton({ icon: Icon, label, active, onClick }: { icon: LucideIcon; label: string; active: boolean; onClick: () => void }) {
