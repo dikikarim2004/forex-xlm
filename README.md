@@ -29,3 +29,130 @@ On this VPS, the configured EA source is generated outside the repository at `/r
 - No stop-limit orders, no cross pairs, indices or crypto. News, mailbox, depth of market and RSI are still placeholders.
 - MT5 is used as a demo quote source only; account credentials are not used to place broker orders.
 - Check the MetaQuotes licence before redistributing its quotes.
+
+## Production operation runbook
+
+The production stack has four runtime layers:
+
+1. **Frontend:** `piporbit-frontend.service` runs the built Nitro server from `frontend/.output/server/index.mjs` on `127.0.0.1:4180`.
+2. **Nginx:** `app.piporbit.xyz` terminates TLS and proxies `/` to the frontend on loopback. The frontend's same-origin `/api/market` route proxies only market requests.
+3. **Docker feed stack:** `piporbit-backend` runs the Node relayer/bridge backend on the private `piporbit-mt5` Docker network. `piporbit-market-proxy` exposes only the backend's `/market` endpoint on host loopback port `8787`.
+4. **MT5 demo desktop:** `piporbit-mt5` runs Xvfb, fluxbox, VNC, and Wine. The MT5 terminal process is not started automatically by the container entrypoint; it must be started manually after a container/host reboot.
+
+The three Docker containers use `restart: unless-stopped`, so Docker normally restarts them after a host reboot. Do not expose the backend or VNC directly to the public network.
+
+### Start or restore the production stack
+
+Run these commands from `/home/forex-xlm`:
+
+```bash
+sudo systemctl enable piporbit-frontend.service
+sudo systemctl restart piporbit-frontend.service
+sudo docker start piporbit-market-proxy piporbit-backend piporbit-mt5
+```
+
+The Docker containers should already exist. Recreating them can change runtime networking and runtime configuration, so only recreate them if the existing container is missing or the image/configuration was intentionally changed.
+
+The MT5 container starts only its desktop services. Start the terminal process inside the existing container:
+
+```bash
+sudo docker exec piporbit-mt5 sh -lc \
+  'WINEPREFIX=/home/mt5/.mt5 DISPLAY=:99 \
+   wine "/home/mt5/.mt5/drive_c/Program Files/MetaTrader 5/terminal64.exe"'
+```
+
+Wait until the terminal authorizes the demo account and synchronizes symbols. The MT5 account is only a demo quote source; no broker order is sent.
+
+The runtime EA source is outside the repository at `/root/.config/piporbit/PipOrbitBridge.mq5`. The compiled EA and runtime chart configuration are persisted in the `piporbit-mt5-home` Docker volume mounted at `/home/mt5/.mt5`. The EA:
+
+- sends quotes, requested candles, and calendar data to `http://piporbit-backend.test/bridge`;
+- never sends broker orders;
+- uses the bridge token stored in local runtime configuration;
+- must be attached to a chart with **Algo Trading** enabled.
+
+After a clean MT5 startup, open MetaTrader 5 through VNC and verify:
+
+1. the EA is present under **Navigator -> Expert Advisors -> PipOrbitBridge**;
+2. `PipOrbitBridge` is attached to a chart;
+3. the EA icon is active and **Algo Trading** is enabled;
+4. Tools -> Options -> Expert Advisors permits WebRequest to `http://piporbit-backend.test`.
+
+To open VNC through SSH:
+
+```bash
+ssh -L 5901:127.0.0.1:5901 <production-user>@<production-host>
+```
+
+Then connect a VNC client to `127.0.0.1:5901`. The VNC password is runtime data stored outside the repository at `/root/.config/piporbit/mt5-vnc.pass`.
+
+### Data flow
+
+The normal market-data path is:
+
+```text
+MT5 terminal + PipOrbitBridge EA
+  -> POST /bridge on piporbit-backend.test (private Docker network)
+  -> piporbit-backend stores latest quotes/candles/calendar
+  -> piporbit-market-proxy forwards only GET /market on 127.0.0.1:8787
+  -> frontend /api/market server route
+  -> browser terminal
+```
+
+The frontend requests a symbol/timeframe from `/api/market`. The backend asks the bridge for candles using the requested symbol/timeframe. The EA reads MT5 candles and sends a response on its next timer cycle. A quote-only response can therefore be healthy while candles are temporarily empty if no candle request has reached the EA yet.
+
+### Health checks
+
+Run these checks after start/restart:
+
+```bash
+# Process/container/system status
+sudo systemctl is-active piporbit-frontend.service
+sudo docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+
+# Local frontend
+curl -fsS -o /dev/null -w 'frontend %{http_code}\n' http://127.0.0.1:4180/
+
+# Public frontend
+curl -fsS -o /dev/null -w 'public frontend %{http_code}\n' \
+  https://app.piporbit.xyz/
+
+# Direct market proxy
+curl -fsS 'http://127.0.0.1:8787/market?symbol=EURUSD&tf=M5'
+
+# Public market API
+curl -fsS 'https://app.piporbit.xyz/api/market?symbol=EURUSD&tf=M5'
+```
+
+A healthy response should show `source: "mt5"`, non-empty `quotes`, and candle data for the requested timeframe. A response with quotes but no candles usually means the frontend/backend candle request has not yet been received by the EA or the EA is not attached/enabled.
+
+Useful diagnostics:
+
+```bash
+# Service logs
+sudo journalctl -u piporbit-frontend.service -n 100 --no-pager
+
+# Container logs
+sudo docker logs --tail 100 piporbit-backend
+sudo docker logs --tail 100 piporbit-market-proxy
+sudo docker logs --tail 100 piporbit-mt5
+
+# MT5 processes
+sudo docker exec piporbit-mt5 sh -lc \
+  'ps -eo pid,comm,args 2>/dev/null | grep -E "terminal64|terminal.exe" | grep -v grep'
+
+# MT5 terminal log (UTF-16 is converted for terminal display)
+sudo sh -lc \
+  'tail -n 100 "/var/lib/docker/volumes/piporbit-mt5-home/_data/drive_c/Program Files/MetaTrader 5/logs/20261230.log" \
+   | iconv -f UTF-16 -t UTF-8'
+```
+
+For a VPS restart, use this order:
+
+1. wait for Docker and Nginx;
+2. verify/restart the Docker containers;
+3. start the MT5 terminal process;
+4. verify EA attachment and Algo Trading;
+5. restart or verify `piporbit-frontend.service`;
+6. check the public frontend and `/api/market`.
+
+Do not run `docker restart piporbit-mt5` merely to restore quotes: its entrypoint restarts only the Xvfb/VNC desktop. The terminal process must also be started again. Also do not expose or republish port `5901`, because VNC is intentionally bound to host loopback only.

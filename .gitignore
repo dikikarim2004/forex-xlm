@@ -6,3 +6,4 @@ dist/
 .tanstack/
 contracts/target/
 test_snapshots/
+chat-session/
