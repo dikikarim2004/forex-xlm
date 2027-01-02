@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { createFileRoute } from "@tanstack/react-router";
 import { arg, connectWallet, invoke, restoreWalletAddress, CONTRACT_ID } from "@/lib/stellar";
 import { usePipOrbit, type Candle, type CalendarItem, type ChainPosition, type MarketSnapshot } from "@/lib/use-piporbit";
-import { isFreshMt5Quote } from "@/lib/market-freshness";
+import { isFreshMt5Quote, isUsableMt5Quote } from "@/lib/market-freshness";
 import { estimateMarginStroops } from "@/lib/wallet-amount";
 import {
   defaultTerminalPreferences,
@@ -86,19 +86,20 @@ type Instrument = {
   change: number;
   spread: string;
   quoteFresh: boolean;
+  quoteLive: boolean;
 };
 type PositionView = Omit<MockPosition, "profit"> & { currentPrice: number | null; profit: number | null };
 
 const fallbackInstruments: Instrument[] = [
-  { symbol: "EURUSD", label: "Euro / US Dollar", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false },
-  { symbol: "GBPUSD", label: "British Pound / US Dollar", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false },
-  { symbol: "USDJPY", label: "US Dollar / Japanese Yen", category: "Forex", bid: 0, ask: 0, digits: 3, change: 0, spread: "—", quoteFresh: false },
-  { symbol: "USDCHF", label: "US Dollar / Swiss Franc", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false },
-  { symbol: "AUDUSD", label: "Australian Dollar / US Dollar", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false },
-  { symbol: "USDCAD", label: "US Dollar / Canadian Dollar", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false },
-  { symbol: "NZDUSD", label: "New Zealand Dollar / US Dollar", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false },
-  { symbol: "XAUUSD", label: "Gold / US Dollar", category: "Metals", bid: 0, ask: 0, digits: 2, change: 0, spread: "—", quoteFresh: false },
-  { symbol: "XAGUSD", label: "Silver / US Dollar", category: "Metals", bid: 0, ask: 0, digits: 3, change: 0, spread: "—", quoteFresh: false },
+  { symbol: "EURUSD", label: "Euro / US Dollar", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false, quoteLive: false },
+  { symbol: "GBPUSD", label: "British Pound / US Dollar", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false, quoteLive: false },
+  { symbol: "USDJPY", label: "US Dollar / Japanese Yen", category: "Forex", bid: 0, ask: 0, digits: 3, change: 0, spread: "—", quoteFresh: false, quoteLive: false },
+  { symbol: "USDCHF", label: "US Dollar / Swiss Franc", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false, quoteLive: false },
+  { symbol: "AUDUSD", label: "Australian Dollar / US Dollar", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false, quoteLive: false },
+  { symbol: "USDCAD", label: "US Dollar / Canadian Dollar", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false, quoteLive: false },
+  { symbol: "NZDUSD", label: "New Zealand Dollar / US Dollar", category: "Forex", bid: 0, ask: 0, digits: 5, change: 0, spread: "—", quoteFresh: false, quoteLive: false },
+  { symbol: "XAUUSD", label: "Gold / US Dollar", category: "Metals", bid: 0, ask: 0, digits: 2, change: 0, spread: "—", quoteFresh: false, quoteLive: false },
+  { symbol: "XAGUSD", label: "Silver / US Dollar", category: "Metals", bid: 0, ask: 0, digits: 3, change: 0, spread: "—", quoteFresh: false, quoteLive: false },
 ];
 
 const timeframes = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN"];
@@ -320,9 +321,10 @@ function TradingTerminal() {
   const [walletBalance, chainPositions, chainHistory] = account;
   const instruments: Instrument[] = fallbackInstruments.map((item) => {
     const q = market.quotes.find((quote) => quote.symbol === item.symbol);
-    const quoteFresh = isFreshMt5Quote(market.source, q);
-    if (!q || !quoteFresh) return { ...item, quoteFresh: false };
-    return { ...item, bid: q.bid, ask: q.ask, digits: q.digits, change: q.change, spread: ((q.ask - q.bid) * 10 ** (q.digits - 1)).toFixed(1), quoteFresh: true };
+    const quoteFresh = isUsableMt5Quote(market.source, q);
+    const quoteLive = isFreshMt5Quote(market.source, q);
+    if (!q || !quoteFresh) return { ...item, quoteFresh: false, quoteLive: false };
+    return { ...item, bid: q.bid, ask: q.ask, digits: q.digits, change: q.change, spread: ((q.ask - q.bid) * 10 ** (q.digits - 1)).toFixed(1), quoteFresh: true, quoteLive };
   });
   const activeInstrument = instruments.find((item) => item.symbol === symbol) ?? instruments[0]!;
   const supportedSymbol = ["EURUSD", "GBPUSD", "USDCHF", "USDCAD"].includes(symbol);
@@ -343,7 +345,7 @@ function TradingTerminal() {
       maximumFractionDigits: 2,
     });
   const orderFundingReason = (() => {
-    if (!accountReady || !activeInstrument.quoteFresh || estimatedMargin === null) return "";
+    if (!accountReady || !activeInstrument.quoteLive || estimatedMargin === null) return "";
     if (estimatedMargin > walletBalance) {
       return `Insufficient trader margin: ${formatXlm(estimatedMargin)} XLM required, ${formatXlm(walletBalance)} XLM available. Trader deposits are separate from LP deposits.`;
     }
@@ -360,7 +362,7 @@ function TradingTerminal() {
     supportedSymbol &&
     maxLeverage !== null &&
     orderLeverage <= maxLeverage &&
-    activeInstrument.quoteFresh &&
+    activeInstrument.quoteLive &&
     accountReady &&
     !accountError &&
     !accountLoading &&
@@ -379,10 +381,10 @@ function TradingTerminal() {
     if (accountError) return "Contract account data is unavailable; refresh before trading.";
     if (accountLoading) return "Loading account data from the contract.";
     if (!accountReady) return "Contract account data is not ready.";
-    if (!activeInstrument.quoteFresh) {
+    if (!activeInstrument.quoteLive) {
       return market.source === "replay"
         ? "Replay feed is active; on-chain transactions are disabled."
-        : `MT5 feed is unavailable or stale${marketError ? `: ${marketError}` : "."}`;
+        : `The latest MT5 quote is older than 30 seconds; on-chain trading is disabled until a fresh quote is available${marketError ? `: ${marketError}` : "."}`;
     }
     if (orderFundingReason) return orderFundingReason;
     return "";
@@ -645,7 +647,7 @@ function TradingTerminal() {
               </div>
             ))}
           </nav>
-          <div className="top-status"><span className={activeInstrument.quoteFresh ? "pulse-dot" : "muted-dot"} /> {activeInstrument.quoteFresh ? "MT5 FEED LIVE" : market.source === "replay" ? "REPLAY FEED" : "FEED OFFLINE"} <span className="status-divider">·</span> Trading on Soroban Testnet</div>
+          <div className="top-status"><span className={activeInstrument.quoteLive ? "pulse-dot" : "muted-dot"} /> {activeInstrument.quoteLive ? "MT5 FEED LIVE" : activeInstrument.quoteFresh ? "MT5 LAST QUOTE" : market.source === "replay" ? "REPLAY FEED" : "FEED OFFLINE"} <span className="status-divider">·</span> Trading on Soroban Testnet</div>
         </div>
         <div className="topbar-actions">
           <button className="icon-button notification-button" type="button" aria-label="Notifications" title="Notifications" onClick={() => showMessage("There are no new notifications in this demo session.")}><Bell size={17} /><span className="notification-dot" /></button>
@@ -700,7 +702,7 @@ function TradingTerminal() {
             ))}
             {filteredInstruments.length === 0 && <div className="empty-watchlist">No matching symbols.</div>}
           </div>
-          <div className="watchlist-footer"><span><span className={activeInstrument.quoteFresh ? "live-dot" : "muted-dot"} />{activeInstrument.quoteFresh ? "MT5 feed" : "Feed unavailable"}</span><button type="button" onClick={() => setWatchlistDialogOpen(true)}><Plus size={13} /> Add</button></div>
+          <div className="watchlist-footer"><span><span className={activeInstrument.quoteFresh ? "live-dot" : "muted-dot"} />{activeInstrument.quoteLive ? "MT5 feed" : activeInstrument.quoteFresh ? "MT5 last quote" : "Feed unavailable"}</span><button type="button" onClick={() => setWatchlistDialogOpen(true)}><Plus size={13} /> Add</button></div>
           <div className="depth-mini">
             <div className="depth-heading"><span>DEPTH OF MARKET</span><button className="icon-button micro-icon" type="button" aria-label="Show depth of market" onClick={() => setShowDepth((current) => !current)}><ChevronDown size={13} /></button></div>
             {showDepth ? <DepthOfMarket snapshot={marketSnapshot} error={marketSnapshotError} forex={activeInstrument.category === "Forex"} /> : <button className="depth-open" type="button" onClick={() => setShowDepth(true)}>Liquidity info <ChevronRight size={13} /></button>}
@@ -713,7 +715,7 @@ function TradingTerminal() {
               <div className="chart-instrument">
                 <span className="chart-symbol-mark">{symbol.slice(0, 2)}</span>
                 <span><strong>{symbol}</strong><small>{activeInstrument.label} · {timeframe} · MT5</small></span>
-                <span className="chart-market-status"><span className={activeInstrument.quoteFresh ? "live-dot" : "muted-dot"} /> {activeInstrument.quoteFresh ? "FRESH QUOTE" : "WAITING FOR FEED"}</span>
+                <span className="chart-market-status"><span className={activeInstrument.quoteLive ? "live-dot" : "muted-dot"} /> {activeInstrument.quoteLive ? "FRESH QUOTE" : activeInstrument.quoteFresh ? "LAST MT5 QUOTE" : "WAITING FOR FEED"}</span>
               </div>
               <div className="chart-header-actions">
                 <span className="chart-feed-badge"><span className="feed-dot" /> {activeInstrument.quoteFresh ? "MT5" : market.source === "replay" ? "REPLAY" : "OFFLINE"}</span>
@@ -734,7 +736,7 @@ function TradingTerminal() {
               <div className={`chart-canvas ${showCrosshair ? "crosshair-on" : ""} ${showGrid ? "grid-on" : "grid-off"}`}>
                 {activeInstrument.quoteFresh && market.candles.length > 0
                   ? <MarketChart live={market.candles} instrument={activeInstrument} mode={chartMode} showMovingAverage={showMovingAverage} showVolume={showVolume} showTrendLine={showTrendLine} zoom={chartZoom} />
-                  : <div className="chart-feed-placeholder" role="status">{marketError ? `Market data unavailable: ${marketError}` : market.candles.length === 0 ? "Waiting for MT5 candle data for this symbol and timeframe." : "Waiting for a fresh MT5 quote."}</div>}
+                  : <div className="chart-feed-placeholder" role="status">{marketError ? `Market data unavailable: ${marketError}` : market.candles.length === 0 ? "Waiting for MT5 candle data for this symbol and timeframe." : activeInstrument.quoteFresh ? "Displaying the latest available MT5 quote." : "Waiting for an MT5 quote."}</div>}
                 <div className="chart-floating-controls"><button type="button" aria-label="Show grid" className={showGrid ? "active" : ""} onClick={() => setShowGrid((current) => !current)}><Grid2X2 size={13} /></button><button type="button" aria-label="Show volume" className={showVolume ? "active" : ""} onClick={() => setShowVolume((current) => !current)}><Activity size={13} /></button><button type="button" aria-label="Auto scroll" className={autoScroll ? "active" : ""} onClick={() => setAutoScroll((current) => !current)}><ArrowDownRight size={13} /></button></div>
                 <div className="chart-time-labels"><span>08:00</span><span>09:00</span><span>10:00</span><span>11:00</span><span>12:00</span><span>13:00</span><span>14:00</span></div>
               </div>
